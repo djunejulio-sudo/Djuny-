@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Notícias PT — Agregador Completo</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0f172a; --card:#1e293b; --card-hover:#26344a;
+  --accent:#38bdf8; --text:#e2e8f0; --text-strong:#f8fafc;
+  --muted:#94a3b8; --border:#334155; --shadow:0 10px 30px rgba(0,0,0,.35);
+  --radius:14px; --transition:.3s ease; --sidebar-w:280px;
+}
+[data-theme="light"]{
+  --bg:#f1f5f9; --card:#ffffff; --card-hover:#f8fafc;
+  --text:#1e293b; --text-strong:#0f172a; --muted:#64748b; --border:#cbd5e1;
+}
+body{
+  font-family:'Segoe UI',system-ui,sans-serif;
+  background:var(--bg); color:var(--text);
+  min-height:100vh; line-height:1.55;
+  transition:background .3s,color .3s;
+}
+img{max-width:100%;display:block}
+button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+ul{list-style:none}
+input{font-family:inherit;font-size:inherit}
+::-webkit-scrollbar{width:8px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px}
+
+/* HEADER */
+header.site-header{
+  position:sticky;top:0;z-index:900;
+  background:linear-gradient(90deg,#0ea5e9,#6366f1);
+  box-shadow:var(--shadow);padding:.8rem 1.5rem;
+  display:flex;align-items:center;justify-content:space-between;
+  gap:1rem;flex-wrap:wrap;
+}
+.logo{font-size:1.3rem;font-weight:800;color:#fff;display:flex;align-items:center;gap:.5rem}
+.header-tools{display:flex;gap:.5rem;align-items:center}
+.icon-btn{
+  width:40px;height:40px;border-radius:50%;
+  background:rgba(255,255,255,.15);color:#fff;
+  display:flex;align-items:center;justify-content:center;
+  font-size:1.1rem;transition:var(--transition);
+}
+.icon-btn:hover{background:rgba(255,255,255,.35);transform:scale(1.1)}
+.search-box{
+  display:flex;align-items:center;gap:.4rem;
+  background:rgba(255,255,255,.15);border-radius:999px;padding:.4rem .8rem;
+}
+.search-box input{background:none;border:none;outline:none;color:#fff;width:180px;font-size:.9rem}
+.search-box input::placeholder{color:rgba(255,255,255,.7)}
+
+/* SIDEBAR */
+.sidebar{
+  position:fixed;top:0;left:-300px;width:var(--sidebar-w);height:100vh;
+  background:var(--card);border-right:1px solid var(--border);
+  z-index:2000;transition:left .35s cubic-bezier(.4,0,.2,1);
+  display:flex;flex-direction:column;box-shadow:var(--shadow);
+}
+.sidebar.open{left:0}
+.sidebar-header{
+  padding:1.2rem;border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;background:var(--bg);
+}
+.sidebar-header h3{font-size:1rem;color:var(--text-strong)}
+.sidebar-body{padding:.8rem;overflow-y:auto;flex:1}
+.sidebar-item{
+  padding:.8rem 1rem;border-radius:8px;margin-bottom:.4rem;
+  transition:var(--transition);cursor:pointer;
+  display:flex;align-items:center;gap:.7rem;font-size:.9rem;
+}
+.sidebar-item:hover{background:var(--card-hover);color:var(--accent)}
+.sidebar-item.active{background:var(--accent);color:#0f172a;font-weight:700}
+.sidebar-item .icon{font-size:1.2rem;width:24px;text-align:center}
+.backdrop{
+  position:fixed;inset:0;background:rgba(0,0,0,.6);
+  z-index:1900;display:none;backdrop-filter:blur(3px);
+}
+.backdrop.open{display:block}
+
+/* CONTEÚDO */
+main{padding:2rem 1.5rem 4rem;max-width:1300px;margin:0 auto}
+.section-header{
+  display:flex;align-items:center;justify-content:space-between;
+  margin-bottom:1.3rem;flex-wrap:wrap;gap:.7rem;
+}
+.section-title{
+  font-size:1.3rem;font-weight:800;color:var(--text-strong);
+  border-left:4px solid var(--accent);padding-left:.7rem;
+}
+.grid{
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:1.2rem;
+}
+
+/* ============ CARTÃO COM IMAGEM GARANTIDA ============ */
+.card{
+  background:var(--card);border-radius:var(--radius);
+  overflow:hidden;display:flex;flex-direction:column;
+  border:1px solid var(--border);transition:var(--transition);
+  position:relative;
+}
+.card:hover{transform:translateY(-5px);border-color:var(--accent);box-shadow:var(--shadow)}
+
+/* Contentor da imagem — sempre com altura fixa */
+.card-img{
+  position:relative;
+  width:100%;
+  height:180px;                 /* altura fixa para uniformidade */
+  background:var(--bg);
+  overflow:hidden;
+  flex-shrink:0;
+}
+.card-img img{
+  width:100%;height:100%;object-fit:cover;   /* preenche todo o contentor */
+  display:block;transition:transform .5s ease;
+}
+.card:hover .card-img img{transform:scale(1.08)}
+
+/* Placeholder bonito quando não há imagem */
+.card-img.placeholder{
+  display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(135deg,#0ea5e9,#6366f1);
+  font-size:2.5rem;color:#fff;
+}
+.card-img.placeholder::after{content:'📰';opacity:.9}
+
+/* Skeleton enquanto a imagem carrega */
+.card-img.loading{
+  background:linear-gradient(90deg,var(--card) 25%,var(--card-hover) 50%,var(--card) 75%);
+  background-size:1000px 100%;
+  animation:shimmer 1.4s infinite linear;
+}
+@keyframes shimmer{0%{background-position:-500px 0}100%{background-position:500px 0}}
+
+/* Etiqueta da fonte no canto da imagem */
+.card-source{
+  position:absolute;top:.5rem;left:.5rem;
+  background:rgba(0,0,0,.7);color:#fff;
+  font-size:.7rem;font-weight:700;padding:.25rem .6rem;
+  border-radius:999px;backdrop-filter:blur(4px);
+  letter-spacing:.3px;text-transform:uppercase;
+}
+
+.card-body{padding:1rem;display:flex;flex-direction:column;gap:.5rem;flex:1}
+.card-body h3{
+  font-size:.95rem;line-height:1.4;color:var(--text-strong);
+  display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;
+}
+.card-meta{font-size:.75rem;color:var(--muted)}
+.card-body p{
+  font-size:.85rem;color:var(--muted);flex:1;
+  display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;
+}
+.btn-read{
+  margin-top:.5rem;padding:.6rem;border-radius:8px;
+  background:var(--accent);color:#0f172a;font-weight:700;
+  font-size:.85rem;text-align:center;transition:var(--transition);width:100%;
+}
+.btn-read:hover{background:#7dd3fc}
+
+/* MODAL */
+.modal-overlay{
+  position:fixed;inset:0;background:rgba(0,0,0,.8);
+  backdrop-filter:blur(6px);z-index:3000;
+  display:none;align-items:center;justify-content:center;padding:1rem;
+}
+.modal-overlay.open{display:flex}
+.modal-content{
+  background:var(--card);border-radius:var(--radius);
+  max-width:850px;width:100%;max-height:92vh;
+  display:flex;flex-direction:column;
+  box-shadow:var(--shadow);border:1px solid var(--border);
+  animation:slideUp .4s ease;
+}
+@keyframes slideUp{from{transform:translateY(30px);opacity:0}to{transform:translateY(0);opacity:1}}
+.modal-header{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:1rem 1.4rem;border-bottom:1px solid var(--border);
+  background:var(--bg);gap:1rem;
+}
+.modal-header h2{font-size:1rem;color:var(--text-strong);line-height:1.3}
+.modal-close{
+  width:36px;height:36px;border-radius:50%;
+  background:#ef4444;color:#fff;font-size:1.1rem;
+  display:flex;align-items:center;justify-content:center;
+  flex-shrink:0;transition:var(--transition);
+}
+.modal-close:hover{transform:rotate(90deg)}
+.modal-body{padding:1.5rem;overflow-y:auto;flex:1;line-height:1.75}
+.modal-body h1{font-size:1.4rem;margin-bottom:.8rem;color:var(--text-strong)}
+.modal-body .meta{font-size:.85rem;color:var(--muted);margin-bottom:1rem;padding-bottom:.8rem;border-bottom:1px solid var(--border)}
+.modal-body img{max-width:100%;height:auto;border-radius:8px;margin:1rem 0}
+.modal-body p{margin-bottom:1rem}
+.modal-body a{color:var(--accent);text-decoration:underline}
+.modal-footer{
+  padding:.8rem 1.4rem;border-top:1px solid var(--border);
+  display:flex;justify-content:flex-end;background:var(--bg);
+}
+.btn-ghost{
+  padding:.6rem 1.2rem;border-radius:8px;
+  border:1px solid var(--border);color:var(--text);font-weight:600;
+}
+.btn-ghost:hover{border-color:var(--accent);color:var(--accent)}
+
+.spinner{
+  width:40px;height:40px;border:4px solid var(--border);
+  border-top-color:var(--accent);border-radius:50%;
+  animation:spin .8s linear infinite;margin:0 auto;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loading-text{text-align:center;padding:3rem;color:var(--muted)}
+
+#sidebarToggle{
+  position:fixed;top:50%;left:0;transform:translateY(-50%);
+  width:44px;height:56px;border-radius:0 10px 10px 0;
+  background:var(--accent);color:#0f172a;
+  display:flex;align-items:center;justify-content:center;
+  font-size:1.3rem;z-index:1800;box-shadow:var(--shadow);
+  transition:var(--transition);cursor:pointer;
+}
+#sidebarToggle:hover{width:52px;background:#7dd3fc}
+#sidebarToggle.hidden{display:none}
+
+@media(max-width:768px){
+  .grid{grid-template-columns:1fr}
+  main{padding:1rem}
+  .search-box input{width:110px}
+  .sidebar{width:100%;left:-100%}
+}
+</style>
+</head>
+<body data-theme="dark">
+
+<button id="sidebarToggle" title="Abrir menu">☰</button>
+
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-header">
+    <h3>📰 Menu de Notícias</h3>
+    <button class="icon-btn" id="sidebarClose" style="background:#ef4444;width:34px;height:34px;font-size:.9rem">✕</button>
+  </div>
+  <div class="sidebar-body" id="sidebarMenu"></div>
+</aside>
+<div class="backdrop" id="backdrop"></div>
+
+<header class="site-header">
+  <div class="logo"><span>📰</span> Notícias PT</div>
+  <div class="header-tools">
+    <div class="search-box">
+      <span>🔍</span>
+      <input type="search" id="searchInput" placeholder="Pesquisar…">
+    </div>
+    <button class="icon-btn" id="themeToggle" title="Tema">🌙</button>
+  </div>
+</header>
+
+<main>
+  <div class="section-header">
+    <h2 class="section-title" id="sectionTitle">Últimas notícias</h2>
+    <span class="text-muted" id="countInfo" style="font-size:.85rem"></span>
+  </div>
+  <div id="newsGrid" class="grid"></div>
+  <div id="loader" class="loading-text">
+    <div class="spinner"></div>
+    <p style="margin-top:1rem">A carregar 100 notícias em português…</p>
+  </div>
+</main>
+
+<div class="modal-overlay" id="readerModal">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h2 id="readerTitle">A carregar…</h2>
+      <button class="modal-close" id="readerClose">✕</button>
+    </div>
+    <div class="modal-body" id="readerBody"><div class="spinner"></div></div>
+    <div class="modal-footer">
+      <button class="btn-ghost" id="readerSourceBtn">🔗 Ver fonte</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   CONFIGURAÇÃO
+   ============================================================ */
+const RSS_API = "https://api.rss2json.com/v1/api.json?rss_url=";
+const MAX_NEWS = 100;
+
+const MENUS = [
+  { feed: "https://feeds.feedburner.com/PublicoRSS", name: "Público", icon: "📄" },
+  { feed: "https://www.noticiasaominuto.com/rss/ultima-hora", name: "Notícias ao Minuto", icon: "⚡" },
+  { feed: "https://observador.pt/feed/", name: "Observador", icon: "🔎" },
+  { feed: "https://pplware.sapo.pt/feed/", name: "Pplware (Tech)", icon: "💻" },
+  { feed: "https://www.dn.pt/rss/desporto", name: "DN Desporto", icon: "⚽" },
+  { feed: "https://eco.sapo.pt/feed/", name: "ECO (Economia)", icon: "💶" },
+  { feed: "https://www.publico.pt/rss", name: "Público (alternativo)", icon: "📰" }
+];
+
+let currentFeed = MENUS[0].feed;
+let currentMenuName = MENUS[0].name;
+let allArticles = [];
+
+const $ = s => document.querySelector(s);
+const newsGrid = $('#newsGrid');
+const loader = $('#loader');
+const sectionTitle = $('#sectionTitle');
+const countInfo = $('#countInfo');
+const sidebar = $('#sidebar');
+const sidebarToggle = $('#sidebarToggle');
+const backdrop = $('#backdrop');
+const sidebarMenu = $('#sidebarMenu');
+const readerModal = $('#readerModal');
+const readerTitle = $('#readerTitle');
+const readerBody = $('#readerBody');
+const readerClose = $('#readerClose');
+const readerSourceBtn = $('#readerSourceBtn');
+
+/* ============================================================
+   MENU LATERAL
+   ============================================================ */
+function buildSidebarMenu() {
+  sidebarMenu.innerHTML = '';
+  MENUS.forEach(m => {
+    const item = document.createElement('div');
+    item.className = 'sidebar-item' + (m.feed === currentFeed ? ' active' : '');
+    item.innerHTML = `<span class="icon">${m.icon}</span><span>${m.name}</span>`;
+    item.addEventListener('click', () => {
+      currentFeed = m.feed;
+      currentMenuName = m.name;
+      sectionTitle.textContent = m.name;
+      closeSidebar();
+      loadNews(m.feed);
+      // atualiza o estado ativo
+      document.querySelectorAll('.sidebar-item').forEach(el => el.classList.remove('active'));
+      item.classList.add('active');
+    });
+    sidebarMenu.appendChild(item);
+  });
+}
+
+function openSidebar(){ sidebar.classList.add('open'); backdrop.classList.add('open'); sidebarToggle.classList.add('hidden'); }
+function closeSidebar(){ sidebar.classList.remove('open'); backdrop.classList.remove('open'); sidebarToggle.classList.remove('hidden'); }
+sidebarToggle.addEventListener('click', openSidebar);
+$('#sidebarClose').addEventListener('click', closeSidebar);
+backdrop.addEventListener('click', closeSidebar);
+
+/* ============================================================
+   CARREGAR NOTÍCIAS
+   ============================================================ */
+async function loadNews(feedUrl) {
+  newsGrid.innerHTML = '';
+  loader.style.display = 'block';
+  countInfo.textContent = '';
+  allArticles = [];
+
+  try {
+    const res = await fetch(RSS_API + encodeURIComponent(feedUrl));
+    const data = await res.json();
+    if (data.status !== 'ok') throw new Error('Feed inválido');
+
+    const items = (data.items || []).slice(0, MAX_NEWS);
+    allArticles = items;
+
+    loader.style.display = 'none';
+    countInfo.textContent = `${items.length} notícias carregadas`;
+
+    if (!items.length) {
+      newsGrid.innerHTML = '<p style="text-align:center;color:var(--muted);padding:3rem">Nenhuma notícia encontrada neste feed.</p>';
+      return;
+    }
+
+    items.forEach(item => renderCard(item));
+
+  } catch (err) {
+    loader.style.display = 'none';
+    newsGrid.innerHTML = `<p style="text-align:center;color:#f87171;padding:2rem">
+      Erro ao carregar: ${err.message}. Tente outro menu.</p>`;
+  }
+}
+
+/* ============================================================
+   EXTRAIR IMAGEM — várias fontes possíveis no RSS
+   ============================================================ */
+function extractImage(item) {
+  // 1. thumbnail direto
+  if (item.thumbnail && isValidUrl(item.thumbnail)) return item.thumbnail;
+
+  // 2. enclosure (media)
+  if (item.enclosure?.link && isValidUrl(item.enclosure.link)) {
+    if (/\.(jpe?g|png|gif|webp|avif)(\?|$)/i.test(item.enclosure.link) || item.enclosure.type?.startsWith('image')) {
+      return item.enclosure.link;
+    }
+  }
+
+  // 3. media:content ou media:thumbnail (rss2json coloca em item.media ou item.enclosure)
+  if (item.media?.content?.url) return item.media.content.url;
+  if (item.media?.thumbnail?.url) return item.media.thumbnail.url;
+
+  // 4. procurar <img> dentro do HTML da descrição / conteúdo
+  const html = item.description || item.content || '';
+  const imgMatch = html.match(/<img[^>]+src=["']([^"']+)["']/i);
+  if (imgMatch && isValidUrl(imgMatch[1])) return imgMatch[1];
+
+  // 5. procurar em <enclosure> dentro do content
+  const enclosureMatch = html.match(/<enclosure[^>]+url=["']([^"']+)["']/i);
+  if (enclosureMatch && isValidUrl(enclosureMatch[1])) return enclosureMatch[1];
+
+  // 6. procurar em background-image inline
+  const bgMatch = html.match(/background-image\s*:\s*url\(["']?([^"')]+)["']?\)/i);
+  if (bgMatch && isValidUrl(bgMatch[1])) return bgMatch[1];
+
+  return null;
+}
+
+function isValidUrl(url) {
+  try { return /^https?:\/\//i.test(new URL(url).href); }
+  catch { return false; }
+}
+
+/* ============================================================
+   RENDERIZAR CARTÃO
+   ============================================================ */
+function renderCard(item) {
+  const img = extractImage(item);
+  const desc = stripHtml(item.description || '').slice(0, 130);
+  const date = item.pubDate ? formatDate(item.pubDate) : '';
+
+  const card = document.createElement('article');
+  card.className = 'card';
+
+  // contentor da imagem com placeholder e skeleton
+  const imgWrapper = document.createElement('div');
+  imgWrapper.className = 'card-img' + (img ? ' loading' : ' placeholder');
+
+  if (img) {
+    const imageEl = document.createElement('img');
+    imageEl.loading = 'lazy';
+    imageEl.alt = item.title || 'Notícia';
+    imageEl.src = img;
+
+    imageEl.addEventListener('load', () => imgWrapper.classList.remove('loading'));
+    imageEl.addEventListener('error', () => {
+      // se falhar, transforma em placeholder
+      imgWrapper.classList.remove('loading');
+      imgWrapper.classList.add('placeholder');
+      imageEl.remove();
+    });
+
+    imgWrapper.appendChild(imageEl);
+  }
+
+  // etiqueta da fonte
+  const sourceTag = document.createElement('span');
+  sourceTag.className = 'card-source';
+  sourceTag.textContent = currentMenuName;
+  imgWrapper.appendChild(sourceTag);
+
+  card.appendChild(imgWrapper);
+
+  // corpo
+  const body = document.createElement('div');
+  body.className = 'card-body';
+  body.innerHTML = `
+    <h3>${escapeHtml(item.title || 'Sem título')}</h3>
+    <div class="card-meta">${date}</div>
+    <p>${escapeHtml(desc)}…</p>
+    <button class="btn-read">📖 Ler notícia</button>
+  `;
+
+  body.querySelector('.btn-read').addEventListener('click', () => openReader(item));
+  card.appendChild(body);
+  newsGrid.appendChild(card);
+}
+
+/* ============================================================
+   LEITOR INTERNO
+   ============================================================ */
+async function openReader(item) {
+  readerModal.classList.add('open');
+  readerTitle.textContent = item.title || 'A carregar…';
+  readerBody.innerHTML = '<div class="spinner"></div>';
+  readerSourceBtn.onclick = () => window.open(item.link, '_blank');
+
+  // se o feed já fornece content completo, usa-o
+  const rssContent = item.content && item.content.length > 500 ? item.content : null;
+  if (rssContent) {
+    readerBody.innerHTML = `<div class="meta">${formatDate(item.pubDate)} · ${currentMenuName}</div>${rssContent}`;
+    return;
+  }
+
+  try {
+    const proxy = 'https://api.allorigins.win/raw?url=';
+    const res = await fetch(proxy + encodeURIComponent(item.link));
+    const html = await res.text();
+    const content = extractArticleContent(html);
+
+    if (content && content.length > 200) {
+      readerBody.innerHTML = `<div class="meta">${formatDate(item.pubDate)} · ${currentMenuName}</div>${content}`;
+    } else {
+      readerBody.innerHTML = `
+        <div class="meta">${formatDate(item.pubDate)} · ${currentMenuName}</div>
+        <div>${item.description || item.content || 'Conteúdo não disponível.'}</div>
+        <p style="margin-top:2rem;color:var(--muted);font-size:.9rem">
+          ⚠️ Não foi possível extrair o artigo completo. A mostrar o resumo do feed.
+        </p>`;
+    }
+  } catch (err) {
+    readerBody.innerHTML = `
+      <div class="meta">${formatDate(item.pubDate)}</div>
+      <div>${item.description || item.content || 'Conteúdo não disponível.'}</div>
+      <p style="margin-top:2rem;color:var(--muted);font-size:.9rem">
+        ⚠️ Erro ao carregar o artigo completo (${err.message}). A mostrar o resumo.
+      </p>`;
+  }
+}
+
+function extractArticleContent(html) {
+  try {
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    ['script','style','nav','header','footer','aside','.sidebar','.menu','.ad','.ads','.cookie'].forEach(sel => {
+      doc.querySelectorAll(sel).forEach(el => el.remove());
+    });
+
+    const selectors = [
+      'article','main','[role="main"]',
+      '.article-body','.article-content','.post-content',
+      '.entry-content','.content','.noticia-corpo',
+      '#article-body','#content'
+    ];
+
+    for (const sel of selectors) {
+      const el = doc.querySelector(sel);
+      if (el && el.textContent.trim().length > 200) {
+        el.querySelectorAll('a').forEach(a => {
+          const href = a.getAttribute('href');
+          if (href && !href.startsWith('http')) a.removeAttribute('href');
+        });
+        el.querySelectorAll('img').forEach(img => {
+          const src = img.getAttribute('src');
+          if (src && !src.startsWith('http')) img.remove();
+        });
+        return el.innerHTML;
+      }
+    }
+
+    if (doc.body && doc.body.textContent.trim().length > 200) return doc.body.innerHTML;
+    return null;
+  } catch { return null; }
+}
+
+readerClose.addEventListener('click', () => readerModal.classList.remove('open'));
+readerModal.addEventListener('click', e => { if (e.target === readerModal) readerModal.classList.remove('open'); });
+
+/* ============================================================
+   TEMA
+   ============================================================ */
+const themeToggle = $('#themeToggle');
+const savedTheme = localStorage.getItem('pt_theme') || 'dark';
+document.body.dataset.theme = savedTheme;
+themeToggle.textContent = savedTheme === 'dark' ? '🌙' : '☀️';
+themeToggle.addEventListener('click', () => {
+  const isDark = document.body.dataset.theme === 'dark';
+  document.body.dataset.theme = isDark ? 'light' : 'dark';
+  themeToggle.textContent = isDark ? '☀️' : '🌙';
+  localStorage.setItem('pt_theme', document.body.dataset.theme);
+});
+
+/* ============================================================
+   PESQUISA
+   ============================================================ */
+$('#searchInput').addEventListener('input', e => {
+  const q = e.target.value.toLowerCase().trim();
+  let visible = 0;
+  newsGrid.querySelectorAll('.card').forEach(card => {
+    const match = !q || card.textContent.toLowerCase().includes(q);
+    card.style.display = match ? '' : 'none';
+    if (match) visible++;
+  });
+  countInfo.textContent = q ? `${visible} resultados para "${q}"` : `${allArticles.length} notícias carregadas`;
+});
+
+/* ============================================================
+   UTILITÁRIOS
+   ============================================================ */
+function stripHtml(html) {
+  if (!html) return '';
+  const tmp = document.createElement('div');
+  tmp.innerHTML = html;
+  return (tmp.textContent || '').trim();
+}
+function escapeHtml(str) {
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+function formatDate(dateStr) {
+  try {
+    const d = new Date(dateStr);
+    if (isNaN(d)) return '';
+    const diff = (Date.now() - d) / 1000;
+    if (diff < 60) return 'agora';
+    if (diff < 3600) return `${Math.floor(diff/60)}min atrás`;
+    if (diff < 86400) return `${Math.floor(diff/3600)}h atrás`;
+    return d.toLocaleDateString('pt-PT', { day: '2-digit', month: 'short' });
+  } catch { return ''; }
+}
+
+/* ============================================================
+   INICIALIZAÇÃO
+   ============================================================ */
+buildSidebarMenu();
+loadNews(currentFeed);
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { readerModal.classList.remove('open'); closeSidebar(); }
+});
+</script>
+</body>
+</html>
