@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#101827">
+<title>NotíciaJá — Notícias em Português</title>
+<style>
+:root{--bg:#f3f6fb;--panel:#fff;--ink:#172033;--muted:#687386;--brand:#1463e8;--dark:#101827;--line:#e5eaf2}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,Arial}
+header{background:var(--dark);color:white;padding:18px max(18px,calc((100% - 1150px)/2));position:sticky;top:0;z-index:5;box-shadow:0 4px 18px #0b142533}
+.top{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}.logo{font-size:23px;font-weight:850;letter-spacing:-.7px}.logo span{color:#62a0ff}.sub{font-size:12px;color:#b8c4d8}
+nav{display:flex;gap:7px;overflow:auto;padding:12px 0 2px}nav button,.chip{border:1px solid #ffffff30;background:#ffffff12;color:#eaf1ff;padding:8px 13px;border-radius:30px;white-space:nowrap;cursor:pointer}nav button.active,nav button:hover{background:var(--brand);border-color:var(--brand);color:#fff}
+main{max-width:1150px;margin:24px auto;padding:0 18px}.hero{background:linear-gradient(115deg,#10264a,#1768dc);color:white;border-radius:18px;padding:25px;margin-bottom:20px}.hero h1{font-size:clamp(24px,4vw,36px);margin:0 0 7px}.hero p{margin:0;color:#dce9ff}
+.tools{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0}.tools input,.tools select{border:1px solid var(--line);border-radius:10px;padding:11px 13px;background:white;font:inherit}.tools input{flex:1;min-width:180px}.action{border:0;background:var(--brand);color:#fff;border-radius:10px;padding:10px 15px;font-weight:700;cursor:pointer}.action.secondary{background:#e8efff;color:#174da6}
+.status{color:var(--muted);font-size:13px;margin:8px 0 15px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(255px,1fr));gap:15px}.card{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:17px;display:flex;flex-direction:column;min-height:190px;box-shadow:0 3px 12px #14213b08}.source{font-size:12px;color:var(--brand);font-weight:750;text-transform:uppercase}.card h3{font-size:17px;line-height:1.35;margin:9px 0}.card p{color:var(--muted);font-size:13px;margin:0 0 14px}.meta{font-size:12px;color:#8993a4;margin-top:auto;padding:8px 0}.card-actions{display:flex;gap:8px;flex-wrap:wrap}.card-actions button{font-size:13px;padding:8px 11px}.empty{padding:35px;text-align:center;background:white;border-radius:14px;color:var(--muted)}
+.section-title{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:26px 0 12px}.section-title h2{margin:0;font-size:21px}
+.panel{display:none}.panel.active{display:block}
+.video-wrap{background:#0b1220;color:white;padding:18px;border-radius:16px}.video-wrap p{color:#c2ccdc}.video-frame{width:100%;aspect-ratio:16/9;border:0;border-radius:12px;background:#000}.video-search{display:flex;gap:8px;flex-wrap:wrap}.video-search input{flex:1;min-width:180px;padding:11px;border-radius:9px;border:0}
+.modal{position:fixed;inset:0;background:#07101dcc;display:none;z-index:10;padding:18px;overflow:auto}.modal.show{display:block}.modal-box{max-width:800px;margin:4vh auto;background:white;border-radius:16px;padding:22px}.close{float:right;border:0;background:#edf1f7;border-radius:8px;padding:8px 12px;cursor:pointer}.modal-box h2{padding-right:70px}.article-body{color:#465267;line-height:1.8}.foot{color:var(--muted);font-size:12px;text-align:center;padding:30px 10px}
+@media(max-width:600px){header{padding:13px 15px}main{margin:16px auto;padding:0 13px}.hero{padding:20px}.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+ <div class="top"><div><div class="logo">Notícia<span>Já</span></div><div class="sub">O mundo explicado em português</div></div><button class="action" id="refresh">↻ Atualizar notícias</button></div>
+ <nav id="menu">
+  <button class="active" data-panel="feed">Início</button><button data-panel="video">▶ Assistir notícias</button>
+  <button data-category="Geral">Geral</button><button data-category="Moçambique">Moçambique</button>
+  <button data-category="Mundo">Mundo</button><button data-category="Economia">Economia</button>
+  <button data-category="Tecnologia">Tecnologia</button><button data-category="Desporto">Desporto</button>
+  <button data-category="Saúde">Saúde</button><button data-category="Educação">Educação</button>
+ </nav>
+</header>
+<main>
+ <section class="hero"><h1>Notícias e informação, num só lugar.</h1><p>Acompanhe atualidade, ciência, economia, tecnologia, desporto e muito mais — em português.</p></section>
+ <section id="feed" class="panel active">
+  <div class="tools"><input id="search" placeholder="Pesquisar notícias..." aria-label="Pesquisar notícias"><select id="source"><option value="">Todas as fontes</option></select><button class="action secondary" id="clear">Limpar filtros</button></div>
+  <div class="status" id="status">A preparar o carregamento das notícias…</div>
+  <div class="grid" id="stories"></div>
+ </section>
+ <section id="video" class="panel">
+  <div class="section-title"><h2>Assistir notícias em português</h2></div>
+  <div class="video-wrap">
+   <p>Veja vídeos de notícias dentro desta página. Pesquise por um tema ou escolha uma das sugestões.</p>
+   <div class="video-search"><input id="videoQuery" value="notícias de Moçambique em português" placeholder="Ex.: notícias de hoje em português"><button class="action" id="playSearch">Pesquisar vídeos</button></div>
+   <p style="font-size:12px">O vídeo é apresentado aqui através do leitor incorporado do YouTube. Alguns vídeos podem não permitir reprodução incorporada.</p>
+   <iframe class="video-frame" id="player" title="Vídeos de notícias em português" src="https://www.youtube.com/embed?listType=search&list=not%C3%ADcias%20em%20portugu%C3%AAs" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
+  </div>
+  <div class="section-title"><h2>Temas para assistir</h2></div>
+  <div class="tools"><button class="action secondary video-topic">Notícias de Moçambique</button><button class="action secondary video-topic">Notícias de África</button><button class="action secondary video-topic">Notícias do mundo</button><button class="action secondary video-topic">Economia em português</button></div>
+ </section>
+ <div class="foot">NotíciaJá • Conteúdo recolhido de feeds públicos. Os direitos dos artigos pertencem às respetivas fontes.</div>
+</main>
+<div class="modal" id="reader"><div class="modal-box"><button class="close" id="close">Fechar ✕</button><div class="source" id="readSource"></div><h2 id="readTitle"></h2><div class="meta" id="readDate"></div><div class="article-body" id="readBody"></div><p><a id="original" target="_blank" rel="noopener">Ler artigo completo na fonte ↗</a></p></div></div>
+<script>
+const FEEDS=[
+ {name:"RTP Notícias",url:"https://www.rtp.pt/noticias/rss",cat:"Geral"},
+ {name:"DW Português",url:"https://rss.dw.com/xml/rss-por-all",cat:"Mundo"},
+ {name:"Agência Brasil",url:"https://agenciabrasil.ebc.com.br/rss/ultimasnoticias/feed.xml",cat:"Geral"},
+ {name:"BBC News Brasil",url:"https://feeds.bbci.co.uk/portuguese/rss.xml",cat:"Mundo"},
+ {name:"Google Notícias — Moçambique",url:"https://news.google.com/rss/search?q=Mo%C3%A7ambique&hl=pt-PT&gl=MZ&ceid=MZ:pt-PT",cat:"Moçambique"},
+ {name:"Google Notícias — Economia",url:"https://news.google.com/rss/search?q=economia&hl=pt-PT&gl=MZ&ceid=MZ:pt-PT",cat:"Economia"},
+ {name:"Google Notícias — Tecnologia",url:"https://news.google.com/rss/search?q=tecnologia&hl=pt-PT&gl=MZ&ceid=MZ:pt-PT",cat:"Tecnologia"},
+ {name:"Google Notícias — Desporto",url:"https://news.google.com/rss/search?q=desporto&hl=pt-PT&gl=MZ&ceid=MZ:pt-PT",cat:"Desporto"},
+ {name:"Google Notícias — Saúde",url:"https://news.google.com/rss/search?q=sa%C3%BAde&hl=pt-PT&gl=MZ&ceid=MZ:pt-PT",cat:"Saúde"},
+ {name:"Google Notícias — Educação",url:"https://news.google.com/rss/search?q=educa%C3%A7%C3%A3o&hl=pt-PT&gl=MZ&ceid=MZ:pt-PT",cat:"Educação"}
+];
+let allItems=[],activeCategory="Geral";
+const $=s=>document.querySelector(s);
+function clean(s){const d=document.createElement("div");d.innerHTML=s||"";return d.textContent||d.innerText||""}
+function dateText(v){const d=new Date(v);return isNaN(d)? "Data não disponível":d.toLocaleString("pt-PT")}
+function render(){
+ const q=$("#search").value.toLowerCase(),src=$("#source").value;
+ let list=allItems.filter(x=>(activeCategory==="Geral"||x.cat===activeCategory)&&(!src||x.source===src)&&(!q||(x.title+" "+x.description+" "+x.source).toLowerCase().includes(q)));
+ $("#stories").innerHTML="";
+ if(!list.length){$("#stories").innerHTML='<div class="empty">Não foram encontradas notícias com estes filtros. Tente outra pesquisa ou atualize os feeds.</div>';return}
+ list.slice(0,100).forEach(x=>{
+  const card=document.createElement("article");card.className="card";
+  const desc=(x.description||"").slice(0,180);
+  card.innerHTML=`<div class="source"></div><h3></h3><p></p><div class="meta"></div><div class="card-actions"><button class="action read">Ler resumo</button><button class="action secondary original">Fonte original ↗</button></div>`;
+  card.querySelector(".source").textContent=x.source+" · "+x.cat;
+  card.querySelector("h3").textContent=x.title;card.querySelector("p").textContent=desc;
+  card.querySelector(".meta").textContent=dateText(x.date);
+  card.querySelector(".read").onclick=()=>openReader(x);
+  card.querySelector(".original").onclick=()=>window.open(x.link,"_blank","noopener");
+  $("#stories").appendChild(card);
+ });
+}
+function openReader(x){$("#readSource").textContent=x.source;$("#readTitle").textContent=x.title;$("#readDate").textContent=dateText(x.date);$("#readBody").textContent=x.description||"Não há resumo disponível. Consulte a fonte original para ler a notícia completa.";$("#original").href=x.link;$("#reader").classList.add("show")}
+function parseXML(xml,feed){
+ const doc=new DOMParser().parseFromString(xml,"text/xml");
+ return [...doc.querySelectorAll("item, entry")].map(n=>{
+  const get=t=>n.getElementsByTagName(t)[0]?.textContent||"";
+  const links=[...n.getElementsByTagName("link")];
+  const linkNode=links.find(a=>a.getAttribute("rel")==="alternate")||links[0];
+  const link=linkNode?.getAttribute("href")||linkNode?.textContent||"";
+  return {title:clean(get("title"))||"Notícia sem título",description:clean(get("description")||get("summary")||get("content:encoded")),link,date:get("pubDate")||get("published")||get("updated"),source:feed.name,cat:feed.cat};
+ }).filter(x=>x.link);
+}
+async function fetchFeed(feed){
+ // Várias rotas alternativas: se um serviço de proxy falhar, tenta o seguinte.
+ const urls=[
+  "https://proxy.cors.dev/"+feed.url,
+  "https://corsproxy.io/?url="+encodeURIComponent(feed.url),
+  "https://api.allorigins.win/raw?url="+encodeURIComponent(feed.url)
+ ];
+ let lastError;
+ for(const url of urls){
+  try{
+   const response=await fetch(url,{cache:"no-store"});
+   if(!response.ok) throw new Error("HTTP "+response.status);
+   const text=await response.text();
+   // rss2json devolve JSON; os outros serviços devolvem XML.
+   let parsed=[];
+   try{
+    const data=JSON.parse(text);
+    if(data.status==="ok" && Array.isArray(data.items)){
+     parsed=data.items.map(item=>({
+      title:clean(item.title)||"Notícia sem título",
+      description:clean(item.description||item.content||item.contentSnippet||""),
+      link:item.link||"",
+      date:item.pubDate||item.isoDate||"",
+      source:feed.name,cat:feed.cat
+     })).filter(item=>item.link);
+    }
+   }catch(_){}
+   if(!parsed.length){
+    const xml=new DOMParser().parseFromString(text,"text/xml");
+    if(xml.querySelector("parsererror")) throw new Error("Resposta RSS inválida");
+    parsed=parseXML(text,feed);
+   }
+   if(parsed.length) return parsed;
+   throw new Error("Feed sem notícias");
+  }catch(err){lastError=err}
+ }
+ throw lastError||new Error("Não foi possível obter o feed");
+}
+async function loadFeeds(){
+ $("#status").textContent="A carregar notícias… a testar fontes alternativas.";
+ $("#stories").innerHTML="";
+ const results=await Promise.allSettled(FEEDS.map(fetchFeed));
+ allItems=results.flatMap(r=>r.status==="fulfilled"?r.value:[]);
+ const seen=new Set();
+ allItems=allItems.filter(x=>{const k=x.link||x.title;if(seen.has(k))return false;seen.add(k);return true})
+ .sort((a,b)=>(new Date(b.date).getTime()||0)-(new Date(a.date).getTime()||0));
+ const sources=[...new Set(allItems.map(x=>x.source))];
+ $("#source").innerHTML='<option value="">Todas as fontes</option>'+sources.map(s=>`<option>${s}</option>`).join("");
+ const failed=results.filter(r=>r.status==="rejected").length;
+ $("#status").textContent=allItems.length
+  ? `${allItems.length} notícias carregadas de ${sources.length} fontes. ${failed} fontes não responderam. Atualizado às ${new Date().toLocaleTimeString("pt-PT")}.`
+  : "As fontes RSS não responderam. Pode ser uma falha temporária dos serviços de feeds/proxy ou da ligação. Toque em Atualizar notícias para tentar novamente.";
+ render();
+}
+$("#menu").addEventListener("click",e=>{
+ const b=e.target.closest("button");if(!b)return;
+ if(b.dataset.panel){document.querySelectorAll(".panel").forEach(p=>p.classList.remove("active"));$("#"+b.dataset.panel).classList.add("active");document.querySelectorAll("nav button").forEach(x=>x.classList.remove("active"));b.classList.add("active")}
+ if(b.dataset.category){activeCategory=b.dataset.category;document.querySelectorAll("nav button").forEach(x=>x.classList.remove("active"));b.classList.add("active");document.querySelectorAll(".panel").forEach(p=>p.classList.remove("active"));$("#feed").classList.add("active");render()}
+});
+$("#refresh").onclick=loadFeeds;$("#search").oninput=render;$("#source").onchange=render;
+$("#clear").onclick=()=>{$("#search").value="";$("#source").value="";activeCategory="Geral";render()};
+$("#close").onclick=()=>$("#reader").classList.remove("show");
+$("#reader").onclick=e=>{if(e.target===$("#reader"))$("#reader").classList.remove("show")};
+function play(q){$("#videoQuery").value=q;$("#player").src="https://www.youtube.com/embed?listType=search&list="+encodeURIComponent(q)}
+$("#playSearch").onclick=()=>play($("#videoQuery").value.trim()||"notícias em português");
+document.querySelectorAll(".video-topic").forEach(b=>b.onclick=()=>play(b.textContent+" em português"));
+loadFeeds();
+</script>
+</body>
+</html>
